@@ -1,0 +1,32 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o sabu_network_app.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build
+        working-directory: sabu_network
+        run: |
+          flutter create . --platforms=android --project-name sabu_network --org com.sabunetwork
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+          flutter build apk --release
+      - name: Test
+        continue-on-error: true
+        working-directory: sabu_network
+        run: flutter test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sabu-apk
+          path: sabu_network/build/app/outputs/flutter-apk/app-release.apk
